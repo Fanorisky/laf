@@ -11,6 +11,7 @@
 
 #include "base/debug.h"
 
+#include <algorithm>
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>
@@ -312,7 +313,15 @@ void* base_aligned_alloc(std::size_t bytes, std::size_t alignment)
   std::size_t misaligned = (bytes % alignment);
   if (misaligned > 0)
     bytes += alignment - misaligned;
+  #if defined(__ANDROID__) && __ANDROID_API__ < 28
+  // aligned_alloc() is available since Android 9 (API 28)
+  void* mem = nullptr;
+  if (posix_memalign(&mem, std::max(alignment, sizeof(void*)), bytes) != 0)
+    return nullptr;
+  return mem;
+  #else
   return aligned_alloc(alignment, bytes);
+  #endif
 #endif
 }
 

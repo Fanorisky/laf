@@ -4,7 +4,10 @@
 add_library(laf-dlgs file_dialog.cpp)
 target_link_libraries(laf-dlgs laf-base)
 
-if(WIN32)
+if(ANDROID)
+  target_sources(laf-dlgs PRIVATE file_dialog_android.cpp)
+  target_link_libraries(laf-dlgs laf-os)
+elseif(WIN32)
   target_sources(laf-dlgs PRIVATE win/file_dialog_win.cpp)
 elseif(APPLE)
   target_sources(laf-dlgs PRIVATE file_dialog_osx.mm)

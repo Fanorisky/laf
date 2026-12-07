@@ -13,6 +13,8 @@
   #include "os/win/event_queue.h"
 #elif LAF_MACOS
   #include "os/osx/event_queue.h"
+#elif LAF_ANDROID
+  #include "os/android/event_queue.h"
 #elif LAF_LINUX
   #include "os/x11/event_queue.h"
 #endif

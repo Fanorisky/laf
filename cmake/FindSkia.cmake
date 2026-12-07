@@ -19,7 +19,19 @@ else()
   elseif(CMAKE_SIZEOF_VOID_P EQUAL 4)
     set(SKIA_ARCH "x86")
   endif()
-  if(CMAKE_BUILD_TYPE STREQUAL Debug)
+  if(ANDROID)
+    # Skia compiled for Android in out/Android-arm64 or out/Android-x64
+    if(ANDROID_ABI STREQUAL "arm64-v8a")
+      set(SKIA_ARCH "arm64")
+    elseif(ANDROID_ABI STREQUAL "x86_64")
+      set(SKIA_ARCH "x64")
+    elseif(ANDROID_ABI STREQUAL "armeabi-v7a")
+      set(SKIA_ARCH "arm")
+    elseif(ANDROID_ABI STREQUAL "x86")
+      set(SKIA_ARCH "x86")
+    endif()
+    set(SKIA_LIBRARY_DIR "${SKIA_DIR}/out/Android-${SKIA_ARCH}" CACHE PATH "Skia library directory")
+  elseif(CMAKE_BUILD_TYPE STREQUAL Debug)
     set(SKIA_LIBRARY_DIR "${SKIA_DIR}/out/Debug-${SKIA_ARCH}" CACHE PATH "Skia library directory")
   else()
     set(SKIA_LIBRARY_DIR "${SKIA_DIR}/out/Release-${SKIA_ARCH}" CACHE PATH "Skia library directory")
@@ -27,9 +39,11 @@ else()
 endif()
 
 # Skia library
-find_library(SKIA_LIBRARY skia PATH "${SKIA_LIBRARY_DIR}")
+find_library(SKIA_LIBRARY skia PATHS "${SKIA_LIBRARY_DIR}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
 if(WIN32)
   find_library(SKIA_OPENGL_LIBRARY opengl32)
+elseif(ANDROID)
+  set(SKIA_OPENGL_LIBRARY GLESv3 EGL)
 elseif(APPLE)
   find_library(SKIA_OPENGL_LIBRARY OpenGL NAMES GL)
 else()
@@ -37,8 +51,8 @@ else()
 endif()
 
 # Skia modules
-find_library(SKUNICODE_LIBRARY skunicode PATH "${SKIA_LIBRARY_DIR}")
-find_library(SKSHAPER_LIBRARY skshaper PATH "${SKIA_LIBRARY_DIR}")
+find_library(SKUNICODE_LIBRARY skunicode PATHS "${SKIA_LIBRARY_DIR}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+find_library(SKSHAPER_LIBRARY skshaper PATHS "${SKIA_LIBRARY_DIR}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
 
 # Check that Skia is compiled for the same CPU architecture
 if(WIN32 AND
@@ -70,7 +84,7 @@ if(WIN32 AND
 endif()
 
 # Check that if Skia is compiled with libc++, we use -stdlib=libc++
-if(UNIX AND NOT APPLE AND EXISTS "${SKIA_LIBRARY_DIR}/args.gn")
+if(UNIX AND NOT APPLE AND NOT ANDROID AND EXISTS "${SKIA_LIBRARY_DIR}/args.gn")
   file(READ "${SKIA_LIBRARY_DIR}/args.gn" SKIA_ARGS_GN)
   string(FIND "${SKIA_ARGS_GN}" "-stdlib=libc++" matchres)
   if(${matchres} GREATER_EQUAL 0)
@@ -117,7 +131,10 @@ endif()
 
 # We require zlib because freetype expects to be linked with zlib
 if(NOT ZLIB_LIBRARIES)
-  if(UNIX)
+  if(ANDROID)
+    # Skia for Android is compiled with its own zlib
+    set(ZLIB_LIB_FILE "")
+  elseif(UNIX)
     set(ZLIB_LIB_FILE "${CMAKE_CURRENT_BINARY_DIR}/third_party/zlib/lib/${CMAKE_STATIC_LIBRARY_PREFIX}z${CMAKE_STATIC_LIBRARY_SUFFIX}")
   else()
     if(MSVC AND CMAKE_BUILD_TYPE STREQUAL Debug)
@@ -126,6 +143,11 @@ if(NOT ZLIB_LIBRARIES)
     set(ZLIB_LIB_FILE "${CMAKE_CURRENT_BINARY_DIR}/third_party/zlib/lib/zlib${ZLIB_MSVC_DEBUG_POSTFIX}${CMAKE_STATIC_LIBRARY_SUFFIX}")
   endif()
 
+  if(ANDROID)
+    find_library(ZLIB_LIBRARY zlib PATHS "${SKIA_LIBRARY_DIR}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+    set(ZLIB_LIBRARIES ${ZLIB_LIBRARY})
+    set(ZLIB_INCLUDE_DIRS "${SKIA_DIR}/third_party/externals/zlib")
+  else()
   set(LAF_ARGS_FOR_EXTERNAL_PROJECT)
   list(APPEND LAF_ARGS_FOR_EXTERNAL_PROJECT
     -DCMAKE_BUILD_TYPE:STRING=${CMAKE_BUILD_TYPE}
@@ -159,6 +181,7 @@ if(NOT ZLIB_LIBRARIES)
 
   set(ZLIB_LIBRARY zlib)
   set(ZLIB_LIBRARIES ${ZLIB_LIBRARY})
+  endif() # NOT ANDROID
 endif()
 
 # We require libpng because freetype expects to be linked with libpng
@@ -167,17 +190,18 @@ if(NOT PNG_LIBRARIES)
     NAMES png libpng
     PATHS "${SKIA_LIBRARY_DIR}"
     NO_DEFAULT_PATH
+    NO_CMAKE_FIND_ROOT_PATH
     REQUIRED)
   set(PNG_LIBRARIES ${PNG_LIBRARY})
   set(PNG_INCLUDE_DIRS "${SKIA_DIR}/third_party/externals/libpng")
 endif()
 
 set(FREETYPE_FOUND ON)
-find_library(FREETYPE_LIBRARY freetype2 PATH "${SKIA_LIBRARY_DIR}" NO_DEFAULT_PATH)
+find_library(FREETYPE_LIBRARY freetype2 PATHS "${SKIA_LIBRARY_DIR}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
 set(FREETYPE_LIBRARIES ${FREETYPE_LIBRARY})
 set(FREETYPE_INCLUDE_DIRS "${SKIA_DIR}/third_party/externals/freetype/include")
 
-find_library(HARFBUZZ_LIBRARY harfbuzz PATH "${SKIA_LIBRARY_DIR}" NO_DEFAULT_PATH)
+find_library(HARFBUZZ_LIBRARY harfbuzz PATHS "${SKIA_LIBRARY_DIR}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
 set(HARFBUZZ_LIBRARIES ${HARFBUZZ_LIBRARY})
 set(HARFBUZZ_INCLUDE_DIRS "${SKIA_DIR}/third_party/externals/harfbuzz/src")
 
@@ -215,6 +239,9 @@ if(WIN32)
 elseif(APPLE)
   target_compile_definitions(skia INTERFACE
     SK_BUILD_FOR_MAC)
+elseif(ANDROID)
+  target_compile_definitions(skia INTERFACE
+    SK_BUILD_FOR_ANDROID)
 else()
   target_compile_definitions(skia INTERFACE
     SK_BUILD_FOR_UNIX)
@@ -226,7 +253,20 @@ if(APPLE)
     ${COCOA_LIBRARY})
 endif()
 
-if(UNIX AND NOT APPLE)
+if(ANDROID)
+  # Third party libraries compiled with Skia
+  foreach(lib expat icu jpeg webp wuffs skcms cpu-features bentleyottmann)
+    find_library(SKIA_ANDROID_${lib}_LIBRARY ${lib} PATHS "${SKIA_LIBRARY_DIR}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+    if(SKIA_ANDROID_${lib}_LIBRARY)
+      target_link_libraries(skia INTERFACE ${SKIA_ANDROID_${lib}_LIBRARY})
+    endif()
+  endforeach()
+  target_link_libraries(skia INTERFACE ${FREETYPE_LIBRARIES} ${HARFBUZZ_LIBRARIES} log android)
+
+  # Skia static libraries depend on each other in any order
+  target_link_options(skia BEFORE INTERFACE -Wl,--start-group)
+  target_link_libraries(skia INTERFACE -Wl,--end-group)
+elseif(UNIX AND NOT APPLE)
   # Change the kN32_SkColorType ordering to BGRA to work in X windows.
   target_compile_definitions(skia INTERFACE
     SK_R32_SHIFT=16)
@@ -251,7 +291,11 @@ target_link_libraries(skshaper INTERFACE ${SKSHAPER_LIBRARY} skunicode)
 target_compile_definitions(skshaper INTERFACE
   SK_SHAPER_HARFBUZZ_AVAILABLE)
 
-# icudtl.dat file is needed by skunicode
+# icudtl.dat file is needed by skunicode (on Android the ICU data is
+# embedded in the libicu.a library)
+if(ANDROID)
+  return()
+endif()
 if(CMAKE_RUNTIME_OUTPUT_DIRECTORY)
   set(SKIA_ICUDATA_OUTPUT_DIR ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
 else()

@@ -13,12 +13,21 @@
 #include "base/uuid.h"
 
 #include <cstring>
+#if LAF_ANDROID
+  #include <cstdlib>
+#endif
 
 namespace base {
 
 Uuid Uuid::Generate()
 {
   Uuid uuid;
+#if LAF_ANDROID
+  // Android apps cannot rely on access to the kernel's procfs UUID entry.
+  arc4random_buf(uuid.bytes(), 16);
+  uuid.bytes()[6] = (uuid.bytes()[6] & 0x0f) | 0x40;
+  uuid.bytes()[8] = (uuid.bytes()[8] & 0x3f) | 0x80;
+#else
   buffer buf = read_file_content("/proc/sys/kernel/random/uuid");
   if (buf.size() >= 16) {
     uuid = base::convert_to<Uuid>(std::string((const char*)buf.data()));
@@ -32,6 +41,7 @@ Uuid Uuid::Generate()
            buf.data());
 #endif
   }
+#endif
   return uuid;
 }
 

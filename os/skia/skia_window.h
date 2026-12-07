@@ -19,6 +19,11 @@ using SkiaWindowPlatform = os::SkiaWindowWin;
 namespace os {
 using SkiaWindowPlatform = os::SkiaWindowOSX;
 }
+#elif LAF_ANDROID
+  #include "os/skia/skia_window_android.h"
+namespace os {
+using SkiaWindowPlatform = os::SkiaWindowAndroid;
+}
 #elif LAF_LINUX
   #include "os/skia/skia_window_x11.h"
 namespace os {

@@ -15,6 +15,8 @@
   #include "include/ports/SkTypeface_win.h"
 #elif LAF_MACOS
   #include "include/ports/SkFontMgr_mac_ct.h"
+#elif LAF_ANDROID
+  #include "include/ports/SkFontMgr_android.h"
 #elif LAF_LINUX
   #include "include/ports/SkFontMgr_fontconfig.h"
 #endif
@@ -116,6 +118,8 @@ SkiaFontMgr::SkiaFontMgr()
   m_skFontMgr = SkFontMgr_New_DirectWrite();
 #elif LAF_MACOS
   m_skFontMgr = SkFontMgr_New_CoreText(nullptr);
+#elif LAF_ANDROID
+  m_skFontMgr = SkFontMgr_New_Android(nullptr);
 #elif LAF_LINUX
   m_skFontMgr = SkFontMgr_New_FontConfig(nullptr);
 #endif

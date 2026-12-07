@@ -7,14 +7,30 @@
 
 set(LAF_OS_SOURCES
   common/event_queue.cpp
-  common/main.cpp
   common/system.cpp
   dnd.cpp
   error.cpp
   event.cpp
   none/system.cpp
   window.cpp)
-if(WIN32)
+if(ANDROID)
+  list(APPEND LAF_OS_SOURCES
+    common/mobile.cpp
+    common/touch_gestures.cpp
+    android/android_app.cpp
+    android/event_queue.cpp
+    android/keys.cpp
+    android/main.cpp
+    android/system.cpp
+    android/window.cpp
+    ${CMAKE_ANDROID_NDK}/sources/android/native_app_glue/android_native_app_glue.c)
+else()
+  list(APPEND LAF_OS_SOURCES common/main.cpp)
+endif()
+
+if(ANDROID)
+  # Android source files are listed above.
+elseif(WIN32)
   list(APPEND LAF_OS_SOURCES
     win/color_space.cpp
     win/dnd.cpp
@@ -75,7 +91,10 @@ if(LAF_BACKEND STREQUAL "skia")
     skia/skia_surface.cpp
     skia/skia_system.cpp
     skia/skia_window.cpp)
-  if(WIN32)
+  if(ANDROID)
+    list(APPEND LAF_OS_SOURCES
+      skia/skia_window_android.cpp)
+  elseif(WIN32)
     list(APPEND LAF_OS_SOURCES
       skia/skia_window_win.cpp)
   elseif(APPLE)
@@ -98,7 +117,12 @@ if(LAF_WITH_CLIP)
 endif()
 
 set(LAF_OS_PLATFORM_LIBS)
-if(WIN32)
+if(ANDROID)
+  target_include_directories(laf-os PUBLIC
+    ${CMAKE_ANDROID_NDK}/sources/android/native_app_glue)
+  list(APPEND LAF_OS_PLATFORM_LIBS android log)
+  target_link_options(laf-os INTERFACE "-uANativeActivity_onCreate")
+elseif(WIN32)
   list(APPEND LAF_OS_PLATFORM_LIBS
     kernel32 user32 gdi32 comdlg32 ole32 winmm
     shlwapi psapi wininet comctl32 dbghelp dwmapi
@@ -178,4 +202,10 @@ mark_as_advanced(LAF_BACKEND_LINK_FLAGS)
 
 if(LAF_WITH_TESTS)
   laf_find_tests(. laf-os)
+  add_executable(touch_gestures_tests
+    common/touch_gestures_tests.cpp
+    common/touch_gestures.cpp)
+  target_link_libraries(touch_gestures_tests gtest laf-base)
+  add_test(NAME touch_gestures_tests COMMAND touch_gestures_tests)
+  add_dependencies(laf-tests touch_gestures_tests)
 endif()

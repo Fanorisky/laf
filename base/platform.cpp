@@ -14,8 +14,11 @@
   #include <windows.h>
 
 typedef LONG(WINAPI* RtlGetVersion_Func)(OSVERSIONINFOEX*);
-#elif LAF_LINUX // Unix-like system
+#elif LAF_LINUX || LAF_ANDROID // Unix-like system
   #include <sys/utsname.h>
+  #if LAF_ANDROID
+    #include <sys/system_properties.h>
+  #endif
 #endif
 
 namespace base {
@@ -64,6 +67,16 @@ Platform get_platform()
   // Mac OS X/macOS
 
   p.osVer = get_osx_version();
+
+#elif LAF_ANDROID
+
+  // ----------------------------------------------------------------------
+  // Android
+
+  char value[PROP_VALUE_MAX] = { 0 };
+  p.distroName = "Android";
+  if (__system_property_get("ro.build.version.release", value) > 0)
+    p.distroVer = value;
 
 #elif LAF_LINUX
 

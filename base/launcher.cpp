@@ -63,6 +63,15 @@ static int win32_shell_execute(const wchar_t* verb, const wchar_t* file, const w
 
 namespace base { namespace launcher {
 
+#if LAF_MOBILE
+static OpenFileHandler g_openFileHandler = nullptr;
+
+void set_open_file_handler(OpenFileHandler handler)
+{
+  g_openFileHandler = handler;
+}
+#endif
+
 bool open_url(const std::string& url)
 {
   return open_file(url);
@@ -75,6 +84,11 @@ bool open_file(const std::string& file)
 #if LAF_WINDOWS
 
   ret = win32_shell_execute(L"open", base::from_utf8(file).c_str(), NULL);
+
+#elif LAF_MOBILE
+
+  if (g_openFileHandler)
+    ret = (g_openFileHandler(file) ? 0 : -1);
 
 #elif HAVE_SYSTEM
 
@@ -106,6 +120,12 @@ bool open_folder(const std::string& _file)
                               (L"/e,/select,\"" + base::from_utf8(file) + L"\"").c_str());
   }
   return (ret == 0);
+
+#elif LAF_MOBILE
+
+  if (!base::is_directory(file))
+    file = base::get_file_path(file);
+  return (g_openFileHandler ? g_openFileHandler(file) : false);
 
 #elif HAVE_SYSTEM
 

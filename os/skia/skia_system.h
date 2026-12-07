@@ -26,6 +26,9 @@
   #include "os/osx/color_space.h"
   #include "os/osx/system.h"
   #define SkiaSystemBase SystemOSX
+#elif LAF_ANDROID
+  #include "os/android/system.h"
+  #define SkiaSystemBase SystemAndroid
 #elif LAF_LINUX
   #include "os/x11/system.h"
   #define SkiaSystemBase SystemX11
@@ -46,6 +49,10 @@ public:
 
   Capabilities capabilities() const override
   {
+#if LAF_MOBILE
+    // Only one full-screen window
+    return Capabilities(int(Capabilities::WindowScale) | int(Capabilities::ColorSpaces));
+#endif
     return Capabilities(int(Capabilities::MultipleWindows) | int(Capabilities::CanResizeWindow) |
                         int(Capabilities::WindowScale) | int(Capabilities::CustomMouseCursor) |
                         int(Capabilities::ColorSpaces)

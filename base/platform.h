@@ -12,7 +12,7 @@
 
 #include <cstdint>
 
-#if LAF_LINUX
+#if LAF_LINUX || LAF_ANDROID
   #include <map>
   #include <string>
 #endif
@@ -71,7 +71,7 @@ struct Platform {
   const char* wineVer = nullptr; // Are we running on Wine emulator?
 #elif LAF_MACOS
     // Nothing extra (macOS version on "osVer" field)
-#elif LAF_LINUX
+#elif LAF_LINUX || LAF_ANDROID
   std::string distroName; // Linux distribution name
   std::string distroVer;  // Distribution version
 #endif
@@ -88,7 +88,7 @@ const char* get_wine_version();
 
 Version get_osx_version();
 
-#elif LAF_LINUX
+#elif LAF_LINUX || LAF_ANDROID
 
 // Reads all the information of the current Linux distro from
 // /etc/os-release or /etc/lsb-release (you specify the filename)

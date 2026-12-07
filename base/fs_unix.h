@@ -180,6 +180,13 @@ std::string get_app_path()
   const int mib[] = { CTL_KERN, KERN_PROC, KERN_PROC_PATHNAME, -1 };
   while (sysctl(mib, 4, &path[0], &size, NULL, 0) == -1)
     path.resize(size);
+#elif __ANDROID__
+  // The app path is specified by the Java activity (the process
+  // executable is the Android app_process)
+  if (const char* appPath = getenv("LAF_APP_PATH"))
+    return std::string(appPath);
+  if (readlink("/proc/self/exe", &path[0], path.size()) == -1)
+    return std::string();
 #else // Linux
   if (readlink("/proc/self/exe", &path[0], path.size()) == -1)
     return std::string();
@@ -198,6 +205,10 @@ std::string get_temp_path()
 
 std::string get_user_docs_folder()
 {
+#if LAF_ANDROID
+  if (const char* docs = getenv("LAF_DOCUMENTS_DIR"))
+    return docs;
+#endif
   char* tmpdir = getenv("HOME");
   if (tmpdir)
     return tmpdir;
