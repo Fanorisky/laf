@@ -67,6 +67,11 @@ public:
     // A key is released
     KeyUp,
 
+#if LAF_ANDROID
+    // IME deletion lengths, interpreted using the focused editor's text.
+    DeleteSurroundingText,
+#endif
+
     // Pinch gesture with fingers to zoom in/out
     TouchMagnify,
     Callback,
@@ -123,6 +128,11 @@ public:
   MouseButton button() const { return m_button; }
   float magnification() const { return m_magnification; }
   float pressure() const { return m_pressure; }
+#if LAF_ANDROID
+  int deleteBeforeLength() const { return m_deleteBeforeLength; }
+  int deleteAfterLength() const { return m_deleteAfterLength; }
+  bool deleteByCodePoints() const { return m_deleteByCodePoints; }
+#endif
 
   void setType(Type type) { m_type = type; }
   void setWindow(const WindowRef& window) { m_window = window; }
@@ -141,6 +151,14 @@ public:
   void setButton(MouseButton button) { m_button = button; }
   void setMagnification(float magnification) { m_magnification = magnification; }
   void setPressure(float pressure) { m_pressure = pressure; }
+#if LAF_ANDROID
+  void setTextDeletion(int beforeLength, int afterLength, bool codePoints)
+  {
+    m_deleteBeforeLength = beforeLength;
+    m_deleteAfterLength = afterLength;
+    m_deleteByCodePoints = codePoints;
+  }
+#endif
 
   void execCallback()
   {
@@ -163,6 +181,12 @@ private:
   bool m_preciseWheel;
   PointerType m_pointerType;
   MouseButton m_button;
+
+#if LAF_ANDROID
+  int m_deleteBeforeLength = 0;
+  int m_deleteAfterLength = 0;
+  bool m_deleteByCodePoints = false;
+#endif
 
   // For TouchMagnify event
   float m_magnification;

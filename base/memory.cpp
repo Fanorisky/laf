@@ -11,7 +11,9 @@
 
 #include "base/debug.h"
 
-#include <algorithm>
+#if LAF_ANDROID
+  #include <algorithm>
+#endif
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>

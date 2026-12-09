@@ -616,6 +616,24 @@ JNIEXPORT void JNICALL Java_org_aseprite_android_AsepriteActivity_nativeOnImeKey
   os::EventQueue::instance()->queueEvent(ev);
 }
 
+JNIEXPORT void JNICALL Java_org_aseprite_android_AsepriteActivity_nativeOnDeleteSurroundingText(
+  JNIEnv*, jclass, jint beforeLength, jint afterLength, jboolean codePoints)
+{
+  if (beforeLength < 0 || afterLength < 0)
+    return;
+  os::Event ev;
+  ev.setType(os::Event::Callback);
+  ev.setCallback([beforeLength, afterLength, codePoints] {
+    if (os::WindowAndroid* window = os::WindowAndroid::instance()) {
+      os::Event deletion;
+      deletion.setType(os::Event::DeleteSurroundingText);
+      deletion.setTextDeletion(beforeLength, afterLength, codePoints);
+      window->queueEvent(deletion);
+    }
+  });
+  os::EventQueue::instance()->queueEvent(ev);
+}
+
 JNIEXPORT void JNICALL Java_org_aseprite_android_AsepriteActivity_nativeOnDocumentPickerResult(
   JNIEnv* env, jclass, jobjectArray paths)
 {
